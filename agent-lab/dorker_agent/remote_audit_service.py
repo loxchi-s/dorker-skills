@@ -144,6 +144,45 @@ def _event_hash(event: dict[str, object]) -> str:
     return _canonical_hash(payload)
 
 
+def _build_audit_event(
+    *, sequence: int, previous_hash: str, event_type: str,
+    actor: VerifiedGitHubActor, details: dict[str, object],
+    idempotency_key: str, request_hash: str,
+    approval_evidence: VerifiedApprovalEvidence | None,
+    authorization: AuthorizationResult | None,
+) -> dict[str, object]:
+    event_details = copy.deepcopy(details)
+    if event_type != "gc_plan_created":
+        if approval_evidence is None or authorization is None or not authorization.allowed:
+            raise AuditServiceError(403, "approval_evidence_required", "verified approval evidence is required")
+        event_details.update({
+            "approval_evidence": {
+                "issuer": approval_evidence.issuer,
+                "evidence_id": approval_evidence.evidence_id,
+                "evidence_digest": approval_evidence.evidence_digest,
+            },
+            "authorization": {
+                "decision_id": authorization.decision_id,
+                "policy_version": authorization.policy_version,
+            },
+        })
+    event: dict[str, object] = {
+        "sequence": sequence,
+        "event_id": str(uuid.uuid4()),
+        "event_type": event_type,
+        "actor_id": actor.github_id,
+        "actor_login": actor.login,
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "details": event_details,
+        "idempotency_key": idempotency_key,
+        "request_hash": request_hash,
+        "previous_hash": previous_hash,
+        "event_hash": "",
+    }
+    event["event_hash"] = _event_hash(event)
+    return event
+
+
 def _claim_from_bearer(token: str) -> GitHubActorClaim:
     if not token or len(token) > 16_384:
         raise AuditServiceError(401, "unauthenticated", "bearer token is missing or oversized")
@@ -274,31 +313,12 @@ class InMemoryAuditRepository:
 
             sequence = len(events) + 1
             previous_hash = events[-1]["event_hash"] if events else _ZERO_HASH
-            timestamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-            event: dict[str, object] = {
-                "sequence": sequence,
-                "event_id": str(uuid.uuid4()),
-                "event_type": event_type,
-                "actor_id": actor.github_id,
-                "actor_login": actor.login,
-                "timestamp": timestamp,
-                "details": copy.deepcopy(details),
-                "idempotency_key": idempotency_key,
-                "request_hash": request_hash,
-                "previous_hash": previous_hash,
-                "event_hash": "",
-            }
-            if event_type != "gc_plan_created":
-                details = {**details, "approval_evidence": {
-                    "issuer": approval_evidence.issuer,
-                    "evidence_id": approval_evidence.evidence_id,
-                    "evidence_digest": approval_evidence.evidence_digest,
-                }, "authorization": {
-                    "decision_id": authorization.decision_id,
-                    "policy_version": authorization.policy_version,
-                }}
-                event["details"] = copy.deepcopy(details)
-            event["event_hash"] = _event_hash(event)
+            event = _build_audit_event(
+                sequence=sequence, previous_hash=previous_hash,
+                event_type=event_type, actor=actor, details=details,
+                idempotency_key=idempotency_key, request_hash=request_hash,
+                approval_evidence=approval_evidence, authorization=authorization,
+            )
             events.append(event)
             result = {
                 "event": copy.deepcopy(event),
@@ -557,30 +577,12 @@ class SQLiteAuditRepository:
             ).fetchone()
             sequence = int(last["sequence"]) + 1 if last else 1
             previous_hash = str(last["event_hash"]) if last else _ZERO_HASH
-            timestamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-            event_details = copy.deepcopy(details)
-            if event_type != "gc_plan_created":
-                event_details = {
-                    **event_details,
-                    "approval_evidence": {
-                        "issuer": approval_evidence.issuer,
-                        "evidence_id": approval_evidence.evidence_id,
-                        "evidence_digest": approval_evidence.evidence_digest,
-                    },
-                    "authorization": {
-                        "decision_id": authorization.decision_id,
-                        "policy_version": authorization.policy_version,
-                    },
-                }
-            event: dict[str, object] = {
-                "sequence": sequence, "event_id": str(uuid.uuid4()),
-                "event_type": event_type, "actor_id": actor.github_id,
-                "actor_login": actor.login, "timestamp": timestamp,
-                "details": event_details, "idempotency_key": idempotency_key,
-                "request_hash": request_hash, "previous_hash": previous_hash,
-                "event_hash": "",
-            }
-            event["event_hash"] = _event_hash(event)
+            event = _build_audit_event(
+                sequence=sequence, previous_hash=previous_hash,
+                event_type=event_type, actor=actor, details=details,
+                idempotency_key=idempotency_key, request_hash=request_hash,
+                approval_evidence=approval_evidence, authorization=authorization,
+            )
             event_json = json.dumps(event, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
             db.execute(
                 "INSERT INTO remote_audit_events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
