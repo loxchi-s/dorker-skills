@@ -117,7 +117,7 @@ class RemoteAuditApplicationService:
     def authenticate_claim(self, claim: GitHubActorClaim) -> VerifiedGitHubActor:
         try:
             actor = self._identity_verifier.verify(claim)
-        except AdapterError as exc
+        except AdapterError as exc:
             raise _from_adapter_error(exc) from exc
         if not isinstance(actor, VerifiedGitHubActor):
             raise ApplicationError(
