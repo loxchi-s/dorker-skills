@@ -1131,8 +1131,10 @@ class RemoteAuditService:
                 exc.status, exc.code, str(exc), str(uuid.uuid4()), exc.retryable,
             )
             headers["Retry-After"] = "1"
-            allowed = False
-        if not allowed:
+            allowed = None
+        if allowed is None:
+            pass
+        elif not allowed:
             status, headers, payload = self._error(
                 429, "rate_limited", "request rate limit exceeded", str(uuid.uuid4()),
             )
