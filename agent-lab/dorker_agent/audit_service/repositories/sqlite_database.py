@@ -9,7 +9,7 @@ import stat
 from pathlib import Path
 
 from ..constants import ZERO_HASH
-from ..errors import AuditServiceError
+from ..errors import ApplicationError, AuditServiceError
 from ..events import event_hash
 
 
@@ -145,7 +145,7 @@ class SQLiteAuditDatabase:
                 ):
                     return False
                 previous = str(row["event_hash"])
-        except (ValueError, TypeError, RecursionError, AuditServiceError):
+        except (ValueError, TypeError, RecursionError, ApplicationError, AuditServiceError):
             return False
         head = db.execute(
             "SELECT sequence, event_hash FROM remote_audit_heads WHERE repository_id=?",

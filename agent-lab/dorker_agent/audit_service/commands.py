@@ -94,6 +94,8 @@ class AuditCommandService:
             )
         except AdapterError as exc:
             raise application_error_from_adapter(exc) from exc
+        except ApplicationError:
+            raise
         except Exception as exc:
             raise ApplicationError(
                 "approval_evidence_unavailable",

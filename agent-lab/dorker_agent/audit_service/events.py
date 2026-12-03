@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timezone
 
 from ..artifacts import VerifiedGitHubActor
-from .errors import AuditServiceError
+from .errors import ApplicationError
 from .models import AuthorizationResult, VerifiedApprovalEvidence
 
 
@@ -21,7 +21,7 @@ def canonical_hash(value: dict[str, object]) -> str:
             ensure_ascii=True, allow_nan=False,
         ).encode("utf-8")
     except (TypeError, ValueError) as exc:
-        raise AuditServiceError(400, "invalid_request", "request is not canonical JSON") from exc
+        raise ApplicationError("invalid_request", "request is not canonical JSON") from exc
     return hashlib.sha256(encoded).hexdigest()
 
 
@@ -46,7 +46,7 @@ def build_audit_event(
     event_details = copy.deepcopy(details)
     if event_type != "gc_plan_created":
         if approval_evidence is None or authorization is None or not authorization.allowed:
-            raise AuditServiceError(403, "approval_evidence_required", "verified approval evidence is required")
+            raise ApplicationError("approval_evidence_required", "verified approval evidence is required")
         event_details.update({
             "approval_evidence": {
                 "issuer": approval_evidence.issuer,

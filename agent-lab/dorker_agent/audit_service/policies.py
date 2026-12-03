@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .errors import AuditServiceError
+from .errors import ApplicationError
 from .models import AuthorizationResult, VerifiedApprovalEvidence
 
 if TYPE_CHECKING:
@@ -23,8 +23,7 @@ class DefaultDenyApprovalEvidenceVerifier:
         decision: str,
         actor: VerifiedGitHubActor,
     ) -> VerifiedApprovalEvidence:
-        raise AuditServiceError(
-            403,
+        raise ApplicationError(
             "approval_evidence_required",
             "independent approval evidence is not configured",
         )

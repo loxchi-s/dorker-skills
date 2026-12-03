@@ -6,10 +6,10 @@ import copy
 import threading
 
 from ...artifacts import VerifiedGitHubActor
-from ..errors import AuditServiceError
+from ..errors import ApplicationError, AuditServiceError
 from ..models import AuthorizationResult, VerifiedApprovalEvidence
 from ..constants import MAX_EVENTS, ZERO_HASH
-from ..events import _build_audit_event, _event_hash
+from ..events import build_audit_event, event_hash
 
 
 class InMemoryAuditRepository:
@@ -68,7 +68,7 @@ class InMemoryAuditRepository:
 
             sequence = len(events) + 1
             previous_hash = events[-1]["event_hash"] if events else ZERO_HASH
-            event = _build_audit_event(
+            event = build_audit_event(
                 sequence=sequence, previous_hash=previous_hash,
                 event_type=event_type, actor=actor, details=details,
                 idempotency_key=idempotency_key, request_hash=request_hash,
@@ -105,7 +105,11 @@ class InMemoryAuditRepository:
         for expected, event in enumerate(self._events.get(repository_id, []), start=1):
             if event.get("sequence") != expected or event.get("previous_hash") != previous:
                 return False
-            if event.get("event_hash") != _event_hash(event):
+            try:
+                actual_hash = event_hash(event)
+            except ApplicationError:
+                return False
+            if event.get("event_hash") != actual_hash:
                 return False
             previous = str(event["event_hash"])
         return True
