@@ -14,13 +14,22 @@ class ApplicationError(RuntimeError):
         self.retryable = retryable
 
 
-class AuditServiceError(RuntimeError):
-    """Legacy adapter/transport failure carrying an HTTP response status."""
+class AdapterError(RuntimeError):
+    """A transport-neutral failure raised by an outbound port adapter."""
+
+    def __init__(
+        self, code: str, message: str, *, retryable: bool = False,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.retryable = retryable
+
+
+class AuditServiceError(AdapterError):
+    """Legacy adapter failure retaining its historical HTTP status field."""
 
     def __init__(
         self, status: int, code: str, message: str, *, retryable: bool = False,
     ) -> None:
-        super().__init__(message)
+        super().__init__(code, message, retryable=retryable)
         self.status = status
-        self.code = code
-        self.retryable = retryable
