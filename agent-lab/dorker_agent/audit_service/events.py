@@ -12,7 +12,9 @@ from ..artifacts import VerifiedGitHubActor
 from .errors import AuditServiceError
 from .models import AuthorizationResult, VerifiedApprovalEvidence
 
-def _canonical_hash(value: dict[str, object]) -> str:
+
+def canonical_hash(value: dict[str, object]) -> str:
+    """Hash a value using the audit event's canonical JSON encoding."""
     try:
         encoded = json.dumps(
             value, sort_keys=True, separators=(",", ":"),
@@ -23,9 +25,13 @@ def _canonical_hash(value: dict[str, object]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+# Compatibility export retained for existing repository integrations.
+_canonical_hash = canonical_hash
+
+
 def _event_hash(event: dict[str, object]) -> str:
     payload = {key: value for key, value in event.items() if key != "event_hash"}
-    return _canonical_hash(payload)
+    return canonical_hash(payload)
 
 
 def _build_audit_event(

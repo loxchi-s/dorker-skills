@@ -33,3 +33,8 @@ class AuditServiceError(AdapterError):
     ) -> None:
         super().__init__(code, message, retryable=retryable)
         self.status = status
+
+
+def application_error_from_adapter(error: AdapterError) -> ApplicationError:
+    """Translate an outbound adapter failure into the application contract."""
+    return ApplicationError(error.code, str(error), retryable=error.retryable)

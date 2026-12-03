@@ -53,6 +53,18 @@ class OperationResult:
     event_hash: str
     replayed: bool
 
+    @classmethod
+    def from_event(
+        cls, event: Mapping[str, object], key: str, replayed: bool,
+    ) -> OperationResult:
+        return cls(
+            idempotency_key=key,
+            event_id=str(event["event_id"]),
+            sequence=int(event["sequence"]),
+            event_hash=str(event["event_hash"]),
+            replayed=replayed,
+        )
+
 
 @dataclass(frozen=True)
 class AuditHealthResult:
