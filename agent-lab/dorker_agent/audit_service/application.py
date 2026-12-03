@@ -16,7 +16,7 @@ from .contracts import (
     OperationResult,
     RecordDecisionCommand,
 )
-from .errors import ApplicationError, AuditServiceError
+from .errors import AdapterError, ApplicationError
 from .events import _canonical_hash
 from .models import AuthorizationResult, VerifiedApprovalEvidence
 from .ports import (
@@ -34,7 +34,7 @@ _KEY = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
 
-def _from_adapter_error(error: AuditServiceError) -> ApplicationError:
+def _from_adapter_error(error: AdapterError) -> ApplicationError:
     """Remove transport status while preserving the stable failure contract."""
     return ApplicationError(error.code, str(error), retryable=error.retryable)
 
@@ -117,7 +117,7 @@ class RemoteAuditApplicationService:
     def authenticate_claim(self, claim: GitHubActorClaim) -> VerifiedGitHubActor:
         try:
             actor = self._identity_verifier.verify(claim)
-        except AuditServiceError as exc:
+        except AdapterError as exc
             raise _from_adapter_error(exc) from exc
         if not isinstance(actor, VerifiedGitHubActor):
             raise ApplicationError(
