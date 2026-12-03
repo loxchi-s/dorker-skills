@@ -68,3 +68,27 @@ class AuditHTTPTests(RemoteAuditServiceTestBase):
         self.assertEqual(status, 400)
         self.assertEqual(json.loads(payload)["error"]["code"], "invalid_request")
         self.assertEqual(self.repository.list_events(1450173940, 0, 10), [])
+
+    def test_malformed_url_and_query_are_client_errors(self):
+        status, error = self.request(
+            "GET", "http://[::1", token=self.creator,
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(error["error"]["code"], "invalid_request")
+
+        status, error = self.request(
+            "GET", "/v1/audit/events?limit", token=self.creator,
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(error["error"]["code"], "invalid_request")
+
+    def test_application_type_error_is_not_relabelled_as_bad_request(self):
+        def fail(query):
+            raise TypeError("internal application defect")
+
+        self.service.check_health = fail
+        with self.assertRaisesRegex(TypeError, "internal application defect"):
+            self.service.handle(
+                "GET", "/v1/audit/health",
+                {"Authorization": f"Bearer {self.creator}"}, b"",
+            )

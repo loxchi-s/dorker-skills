@@ -16,8 +16,6 @@ from .http_parsing import (
 from .http_responses import (
     HTTP_STATUS_BY_APPLICATION_CODE as _HTTP_STATUS_BY_APPLICATION_CODE,
     error_response,
-    json_response,
-    success,
 )
 from .http_routes import AuditHTTPRoutes
 
@@ -56,7 +54,12 @@ class RemoteAuditHTTPAdapter:
                 raise AuditServiceError(
                     413, "invalid_request", "request body exceeds 64 KiB",
                 )
-            parsed = urlsplit(target)
+            try:
+                parsed = urlsplit(target)
+            except ValueError as exc:
+                raise AuditServiceError(
+                    400, "invalid_request", "request target is malformed",
+                ) from exc
             if parsed.fragment:
                 raise AuditServiceError(
                     400, "invalid_request", "URL fragment is not allowed",
@@ -71,10 +74,6 @@ class RemoteAuditHTTPAdapter:
         except AuditServiceError as exc:
             return error_response(
                 exc.status, exc.code, str(exc), request_id, exc.retryable,
-            )
-        except (ValueError, TypeError, RecursionError):
-            return error_response(
-                400, "invalid_request", "request fields are invalid", request_id,
             )
 
     @classmethod

@@ -88,9 +88,14 @@ class AuditHTTPRoutes:
                 raise AuditServiceError(
                     400, "invalid_request", "event query is oversized",
                 )
-            query = parse_qs(
-                query_string, strict_parsing=True, max_num_fields=2,
-            )
+            try:
+                query = parse_qs(
+                    query_string, strict_parsing=True, max_num_fields=2,
+                )
+            except ValueError as exc:
+                raise AuditServiceError(
+                    400, "invalid_request", "event query parameters are malformed",
+                ) from exc
             if set(query) - {"limit", "cursor"} or any(
                 len(values) != 1 for values in query.values()
             ):
