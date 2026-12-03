@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .errors import AuditServiceError
 from .models import AuthorizationResult, VerifiedApprovalEvidence
+
+if TYPE_CHECKING:
+    from ..artifacts import VerifiedGitHubActor
 
 
 class DefaultDenyApprovalEvidenceVerifier:
     """Reject approval until an independently verified evidence adapter exists."""
 
-    def verify(self, **kwargs: object) -> VerifiedApprovalEvidence:
+    def verify(
+        self,
+        *,
+        envelope: dict[str, object],
+        repository_id: int,
+        plan_token: str,
+        decision: str,
+        actor: VerifiedGitHubActor,
+    ) -> VerifiedApprovalEvidence:
         raise AuditServiceError(
             403,
             "approval_evidence_required",
@@ -23,7 +36,7 @@ class DefaultDenyAuthorizationPolicy:
     def authorize(
         self,
         *,
-        actor: object,
+        actor: VerifiedGitHubActor,
         operation: str,
         repository_id: int,
         plan_token: str | None,
