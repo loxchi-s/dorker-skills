@@ -1,4 +1,4 @@
-"""WSGI adapter and request deadline tests."""
+""""WSGI adapter and request deadline tests."""
 
 import json
 import time
@@ -56,6 +56,47 @@ class AuditWSGITests(RemoteAuditServiceTestBase):
         self.assertGreaterEqual(int(second["headers"]["Retry-After"]), 1)
         self.assertEqual(error["error"]["code"], "rate_limited")
 
+    def test_wsgi_preserves_falsey_custom_rate_limiter(self):
+        import io
+
+        class FalseyRateLimiter:
+            def __init__(inner_self):
+                inner_self.clients = []
+
+            def __bool__(inner_self):
+                return False
+
+            def allow(inner_self, client_key):
+                inner_self.clients.append(client_key)
+                return True, 0
+
+        limiter = FalseyRateLimiter()
+        service = RemoteAuditService(
+            repository_id=1450173940,
+            identity_verifier=TestIdentityVerifier(),
+            repository=InMemoryAuditRepository(),
+            authorization_policy=TestAllowAuthorizationPolicy(),
+            request_rate_limiter=limiter,
+        )
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": "/v1/audit/health",
+            "QUERY_STRING": "",
+            "CONTENT_LENGTH": "0",
+            "HTTP_AUTHORIZATION": f"Bearer {self.creator}",
+            "REMOTE_ADDR": "198.51.100.9",
+            "wsgi.input": io.BytesIO(b""),
+        }
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+
+        payload = b"".join(service(environ, start_response))
+        self.assertEqual(captured["status"], "200 OK")
+        self.assertEqual(limiter.clients, ["198.51.100.9"])
+        self.assertEqual(json.loads(payload)["ready"], True)
+
     def test_wsgi_request_deadline_returns_504(self):
         import io
 
@@ -105,3 +146,4 @@ class AuditWSGITests(RemoteAuditServiceTestBase):
         payload = b"".join(self.service(environ, start_response))
         self.assertEqual(captured["status"], "413 Payload Too Large")
         self.assertEqual(json.loads(payload)["error"]["code"], "invalid_request")
+"
