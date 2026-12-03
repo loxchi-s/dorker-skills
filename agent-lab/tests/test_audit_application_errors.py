@@ -106,9 +106,11 @@ class ApplicationErrorBoundaryTests(unittest.TestCase):
             for node in ast.walk(tree)
         ))
         self.assertFalse(any(
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "AuditServiceError"
+            isinstance(node, ast.Name) and node.id == "AuditServiceError"
+            for node in ast.walk(tree)
+        ))
+        self.assertTrue(any(
+            isinstance(node, ast.Name) and node.id == "AdapterError"
             for node in ast.walk(tree)
         ))
 
