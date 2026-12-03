@@ -5,7 +5,6 @@ import os
 
 from postgres_audit_test_support import (
     AuditServiceError,
-    PostgresAuditRepository,
     PostgresAuditRepositoryTestCase,
 )
 
