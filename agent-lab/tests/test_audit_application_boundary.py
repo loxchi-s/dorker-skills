@@ -86,6 +86,21 @@ class RemoteAuditApplicationUseCaseTests(unittest.TestCase):
             "cutoff_unix_ns": cutoff, "total_bytes": 0, "candidates": candidates,
         }
 
+    def test_health_uses_declared_repository_port_not_optional_readiness(self):
+        class LegacyRepository(InMemoryAuditRepository):
+            def readiness(self, repository_id):
+                raise AssertionError("optional adapter capability must not be probed")
+
+        application = RemoteAuditApplicationService(
+            repository_id=1450173940,
+            identity_verifier=TestIdentityVerifier(),
+            repository=LegacyRepository(),
+            authorization_policy=TestAllowAuthorizationPolicy(),
+        )
+        health = application.check_health(CheckAuditHealthQuery(self.actor))
+        self.assertTrue(health.ready)
+        self.assertEqual(health.mode, "in-memory-test-only")
+
     def test_use_cases_run_without_http_request_or_response_objects(self):
         result = self.application.create_plan(CreatePlanCommand(
             actor=self.actor,
