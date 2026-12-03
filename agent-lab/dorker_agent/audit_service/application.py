@@ -140,7 +140,7 @@ class RemoteAuditApplicationService:
                 request_hash=_canonical_hash(operation), event_type="gc_plan_created",
                 actor=command.actor, details=plan, approval_token=token,
             )
-        except AuditServiceError as exc:
+        except AdapterError as exc:
             raise _from_adapter_error(exc) from exc
         return self._operation_result(event, key, replayed)
 
@@ -166,7 +166,7 @@ class RemoteAuditApplicationService:
                 envelope=evidence_envelope, repository_id=self._repository_id,
                 plan_token=token, decision=decision, actor=command.actor,
             )
-        except AuditServiceError as exc:
+        except AdapterError as exc:
             raise _from_adapter_error(exc) from exc
         except Exception as exc:
             raise ApplicationError(
@@ -196,7 +196,7 @@ class RemoteAuditApplicationService:
                 approval_token=token, approval_evidence=verified_evidence,
                 authorization=authorization,
             )
-        except AuditServiceError as exc:
+        except AdapterError as exc:
             raise _from_adapter_error(exc) from exc
         return self._operation_result(event, key, replayed)
 
@@ -209,7 +209,7 @@ class RemoteAuditApplicationService:
                 if callable(readiness)
                 else self._repository.verify(self._repository_id)
             )
-        except AuditServiceError as exc:
+        except AdapterError as exc:
             raise _from_adapter_error(exc) from exc
         return AuditHealthResult(
             ready=ready,
@@ -221,7 +221,7 @@ class RemoteAuditApplicationService:
         self._authorize(query.actor, "lookup_idempotency")
         try:
             event = self._repository.lookup(self._repository_id, key)
-        except AuditServiceError as exc:
+        except AdapterError as exc:
             raise _from_adapter_error(exc) from exc
         if event is None:
             raise ApplicationError("not_found", "idempotency key was not found")
@@ -238,7 +238,7 @@ class RemoteAuditApplicationService:
             events = self._repository.list_events(
                 self._repository_id, query.offset, page_limit + 1,
             )
-        except AuditServiceError as exc:
+        except AdapterError as exc:
             raise _from_adapter_error(exc) from exc
         next_offset = None
         if len(events) > page_limit:
