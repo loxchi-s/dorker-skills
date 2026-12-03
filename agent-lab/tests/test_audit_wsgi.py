@@ -146,4 +146,3 @@ class AuditWSGITests(RemoteAuditServiceTestBase):
         payload = b"".join(self.service(environ, start_response))
         self.assertEqual(captured["status"], "413 Payload Too Large")
         self.assertEqual(json.loads(payload)["error"]["code"], "invalid_request")
-"
