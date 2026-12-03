@@ -7,7 +7,7 @@ import uuid
 from typing import Callable
 
 from ..constants import MAX_REQUEST_BODY_BYTES
-from ..errors import AuditServiceError
+from ..errors import AdapterError
 from ..ports import RateLimiterPort
 
 
@@ -32,9 +32,9 @@ class RemoteAuditWSGIAdapter:
         acquired = False
         try:
             allowed, retry_after = self._request_rate_limiter.allow(client_key)
-        except AuditServiceError as exc:
+        except AdapterError as exc:
             status, headers, payload = self._error_response(
-                exc.status, exc.code, str(exc), str(uuid.uuid4()), exc.retryable,
+                503, exc.code, str(exc), str(uuid.uuid4()), exc.retryable,
             )
             headers["Retry-After"] = "1"
             allowed = None
