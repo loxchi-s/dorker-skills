@@ -16,7 +16,7 @@ from dorker_agent.audit_service.repositories.memory import InMemoryAuditReposito
 
 class _IdentityVerifier:
     def verify(self, claim):
-        return VerifiedGitHubActor(claim.actor_id, claim.actor_login)
+        return VerifiedGitHubActor(claim.github_id, claim.login)
 
 
 class _AllowPolicy:
@@ -35,7 +35,7 @@ class _FailingLookupRepository(InMemoryAuditRepository):
 
 class _FakeApplication:
     def authenticate_claim(self, claim):
-        return VerifiedGitHubActor(claim.actor_id, claim.actor_login)
+        return VerifiedGitHubActor(claim.github_id, claim.login)
 
     def create_plan(self, command):
         raise ApplicationError(
