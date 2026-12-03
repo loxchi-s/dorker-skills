@@ -842,10 +842,11 @@ class SQLiteRequestRateLimiter:
                 ),
             )
             db.execute(
-                "DELETE FROM remote_audit_rate_limits WHERE scope='client' AND client_key NOT IN "
-                "(SELECT client_key FROM remote_audit_rate_limits WHERE scope='client' "
-                "ORDER BY updated_at DESC LIMIT ?)",
-                (self._max_clients,),
+                "DELETE FROM remote_audit_rate_limits WHERE scope='client' AND client_key != ? "
+                "AND client_key NOT IN (SELECT client_key FROM remote_audit_rate_limits "
+                "WHERE scope='client' AND client_key != ? "
+                "ORDER BY updated_at DESC, client_key DESC LIMIT ?)",
+                (client_key, client_key, self._max_clients - 1),
             )
             db.commit()
             return (True, 0) if allowed else (False, max(1, ceil(max(global_wait, client_wait))))
