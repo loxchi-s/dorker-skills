@@ -15,10 +15,28 @@ from ..contracts import (
     LookupIdempotencyQuery,
     RecordDecisionCommand,
 )
-from ..errors import AuditServiceError
+from ..errors import ApplicationError, AuditServiceError
 from ..application import RemoteAuditApplicationService
 
 _MAX_BODY_BYTES = MAX_REQUEST_BODY_BYTES
+_HTTP_STATUS_BY_APPLICATION_CODE = {
+    "invalid_request": 400,
+    "unauthenticated": 401,
+    "forbidden": 403,
+    "invalid_approval_evidence": 403,
+    "approval_evidence_required": 403,
+    "not_found": 404,
+    "idempotency_conflict": 409,
+    "decision_conflict": 409,
+    "transaction_conflict": 409,
+    "approval_evidence_replayed": 409,
+    "integrity_violation": 422,
+    "approval_evidence_unavailable": 503,
+    "authorization_unavailable": 503,
+    "unavailable": 503,
+    "repository_unavailable": 503,
+    "database_budget_reached": 503,
+}
 
 
 def _strict_object(raw: bytes) -> dict[str, object]:
@@ -92,7 +110,7 @@ def _claim_from_bearer(token: str) -> GitHubActorClaim:
 
 
 class RemoteAuditHTTPAdapter:
-    """Maps HTTP requests to typed application commands and results."""
+    """Maps HTTP requests and application errors to HTTP responses."""
 
     def __init__(self, application: RemoteAuditApplicationService) -> None:
         self._application = application
@@ -212,6 +230,9 @@ class RemoteAuditHTTPAdapter:
                 })
 
             raise AuditServiceError(404, "not_found", "endpoint was not found")
+        except ApplicationError as exc:
+            status = _HTTP_STATUS_BY_APPLICATION_CODE.get(exc.code, 500)
+            return self.error(status, exc.code, str(exc), request_id, exc.retryable)
         except AuditServiceError as exc:
             return self.error(
                 exc.status, exc.code, str(exc), request_id, exc.retryable,
