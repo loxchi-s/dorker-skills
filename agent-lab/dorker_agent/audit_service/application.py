@@ -62,9 +62,15 @@ class RemoteAuditApplicationService:
         ):
             raise TypeError("approval_evidence_verifier must expose verify()")
 
-        policy = authorization_policy or DefaultDenyAuthorizationPolicy()
+        policy = (
+            authorization_policy
+            if authorization_policy is not None
+            else DefaultDenyAuthorizationPolicy()
+        )
         evidence_verifier = (
-            approval_evidence_verifier or DefaultDenyApprovalEvidenceVerifier()
+            approval_evidence_verifier
+            if approval_evidence_verifier is not None
+            else DefaultDenyApprovalEvidenceVerifier()
         )
         self._repository_id = repository_id
         self._repository = repository
