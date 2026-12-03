@@ -92,3 +92,11 @@ class AuditHTTPTests(RemoteAuditServiceTestBase):
                 "GET", "/v1/audit/health",
                 {"Authorization": f"Bearer {self.creator}"}, b"",
             )
+
+    def test_cursor_rejects_non_base64_characters(self):
+        status, error = self.request(
+            "GET", "/v1/audit/events?limit=1&cursor=M!A",
+            token=self.creator,
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(error["error"]["code"], "invalid_request")

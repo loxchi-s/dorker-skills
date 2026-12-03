@@ -109,8 +109,9 @@ def decode_cursor(cursor: str | None) -> int:
     if not isinstance(cursor, str) or not 1 <= len(cursor) <= 128:
         raise AuditServiceError(400, "invalid_request", "cursor is invalid")
     try:
-        raw = base64.urlsafe_b64decode(
+        raw = base64.b64decode(
             cursor + "=" * (-len(cursor) % 4),
+            altchars=b"-_", validate=True,
         )
         value = raw.decode("ascii")
         if not value.isdecimal() or len(value) > 10:
