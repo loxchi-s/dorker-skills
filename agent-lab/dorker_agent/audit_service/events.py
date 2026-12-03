@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 from ..artifacts import VerifiedGitHubActor
 from .errors import AuditServiceError
 from .models import AuthorizationResult, VerifiedApprovalEvidence
-from .constants import ZERO_HASH
 
 def _canonical_hash(value: dict[str, object]) -> str:
     try:
