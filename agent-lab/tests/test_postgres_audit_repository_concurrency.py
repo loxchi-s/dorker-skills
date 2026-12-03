@@ -2,12 +2,10 @@ from __future__ import annotations
 
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
-from postgres_audit_test_support import VerifiedGitHubActor
-
 from postgres_audit_test_support import (
     AuditServiceError,
-    PostgresAuditRepository,
     PostgresAuditRepositoryTestCase,
+    VerifiedGitHubActor,
 )
 
 
