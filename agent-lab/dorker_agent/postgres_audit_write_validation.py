@@ -15,7 +15,7 @@ def validate_repository_capacity(
 ) -> None:
     cursor.execute("SELECT pg_database_size(current_database()) AS database_bytes")
     database_bytes = int(cursor.fetchone()["database_bytes"])
-    if database_bytes >= self._max_database_bytes:
+    if database_bytes >= max_database_bytes:
         raise AuditServiceError(
             503, "database_budget_reached",
             "database reached the configured 90% Free-plan operating ceiling",
@@ -26,10 +26,8 @@ def validate_repository_capacity(
         "SELECT COUNT(*) AS event_count FROM remote_audit.events WHERE repository_id = %s",
         (repository_id,),
     )
-    if int(cursor.fetchone()["event_count"]) >= self._max_events:
+    if int(cursor.fetchone()["event_count"]) >= max_events:
         raise AuditServiceError(503, "unavailable", "audit repository capacity reached", retryable=True)
-
-
 
 
 def validate_plan_transition(
