@@ -24,6 +24,7 @@ from dorker_agent.remote_audit_service import (
     SQLiteAuditRepository,
     RemoteAuditService,
     RequestRateLimiter,
+    SQLiteRequestRateLimiter,
 )
 
 
@@ -603,6 +604,41 @@ class RemoteAuditServiceTests(unittest.TestCase):
         limiter.allow("client-b")
         limiter.allow("client-c")
         self.assertLessEqual(len(limiter._clients), 2)
+
+    def test_sqlite_rate_limiter_shares_global_bucket_across_instances(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "rate-limit.sqlite3"
+            first = SQLiteRequestRateLimiter(
+                database, global_rate_per_minute=1, global_burst=1,
+                per_client_rate_per_minute=60, per_client_burst=10,
+            )
+            second = SQLiteRequestRateLimiter(
+                database, global_rate_per_minute=1, global_burst=1,
+                per_client_rate_per_minute=60, per_client_burst=10,
+            )
+            self.assertEqual(first.allow("client-a"), (True, 0))
+            allowed, retry_after = second.allow("client-b")
+            self.assertFalse(allowed)
+            self.assertGreaterEqual(retry_after, 1)
+
+    def test_sqlite_rate_limiter_serializes_concurrent_workers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "rate-limit-race.sqlite3"
+            limiters = [
+                SQLiteRequestRateLimiter(
+                    database, global_rate_per_minute=1, global_burst=2,
+                    per_client_rate_per_minute=60, per_client_burst=10,
+                    busy_timeout_ms=5000,
+                )
+                for _ in range(8)
+            ]
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                outcomes = list(pool.map(
+                    lambda item: item.allow(f"client-{id(item)}"),
+                    limiters,
+                ))
+            self.assertEqual(sum(1 for allowed, _ in outcomes if allowed), 2)
+            self.assertEqual(sum(1 for allowed, _ in outcomes if not allowed), 6)
 
     def test_wsgi_rate_limit_returns_429_with_retry_after(self):
         import io
