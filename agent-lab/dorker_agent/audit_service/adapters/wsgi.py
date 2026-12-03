@@ -62,7 +62,7 @@ class RemoteAuditWSGIAdapter:
                     status, headers, payload = self._error_response(
                         400, "invalid_request", "Content-Length is invalid", str(uuid.uuid4()),
                     )
-                elif length > _MAX_BODY_BYTES:
+                elif length > MAX_REQUEST_BODY_BYTES:
                     status, headers, payload = self._error_response(
                         413, "invalid_request", "request body exceeds 64 KiB", str(uuid.uuid4()),
                     )

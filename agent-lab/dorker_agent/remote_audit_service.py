@@ -9,7 +9,6 @@ import hashlib
 import json
 import re
 import uuid
-from typing import Callable
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .artifacts import GitHubActorClaim, VerifiedGitHubActor
