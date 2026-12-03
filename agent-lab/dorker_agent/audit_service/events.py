@@ -25,16 +25,18 @@ def canonical_hash(value: dict[str, object]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-# Compatibility export retained for existing repository integrations.
 _canonical_hash = canonical_hash
 
 
-def _event_hash(event: dict[str, object]) -> str:
+def event_hash(event: dict[str, object]) -> str:
     payload = {key: value for key, value in event.items() if key != "event_hash"}
     return canonical_hash(payload)
 
 
-def _build_audit_event(
+_event_hash = event_hash
+
+
+def build_audit_event(
     *, sequence: int, previous_hash: str, event_type: str,
     actor: VerifiedGitHubActor, details: dict[str, object],
     idempotency_key: str, request_hash: str,
@@ -69,5 +71,8 @@ def _build_audit_event(
         "previous_hash": previous_hash,
         "event_hash": "",
     }
-    event["event_hash"] = _event_hash(event)
+    event["event_hash"] = event_hash(event)
     return event
+
+
+_build_audit_event = build_audit_event
