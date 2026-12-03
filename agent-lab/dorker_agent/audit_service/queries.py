@@ -32,19 +32,11 @@ class AuditQueryService:
             self._authorization_policy, self._repository_id,
             query.actor, "read_audit",
         )
-        readiness = getattr(self._repository, "readiness", None)
         try:
-            ready = (
-                readiness(self._repository_id)
-                if callable(readiness)
-                else self._repository.verify(self._repository_id)
-            )
+            ready = self._repository.verify(self._repository_id)
         except AdapterError as exc:
             raise application_error_from_adapter(exc) from exc
-        return AuditHealthResult(
-            ready=ready,
-            mode=getattr(self._repository, "mode", "custom-test-only"),
-        )
+        return AuditHealthResult(ready=ready, mode=self._repository.mode)
 
     def lookup_idempotency(self, query: LookupIdempotencyQuery) -> OperationResult:
         key = validate_key(query.idempotency_key)
