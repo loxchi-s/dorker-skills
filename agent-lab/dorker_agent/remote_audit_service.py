@@ -23,7 +23,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from .artifacts import GitHubActorClaim, VerifiedGitHubActor
 from .github_oidc import OIDCVerificationError
 from .audit_service.errors import AuditServiceError
-from .audit_service.events import _canonical_hash
+from .audit_service.constants import ZERO_HASH as _ZERO_HASH
+from .audit_service.events import _canonical_hash, _event_hash
 from .audit_service.repositories.memory import InMemoryAuditRepository
 from .audit_service.repositories.sqlite import SQLiteAuditRepository
 from .audit_service.models import AuthorizationResult, VerifiedApprovalEvidence
