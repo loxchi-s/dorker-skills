@@ -1,6 +1,6 @@
 """Contracts and errors for the remote audit application service."""
 
-from .errors import ApplicationError, AuditServiceError
+from .errors import AdapterError, ApplicationError, AuditServiceError
 from .models import AuthorizationResult, VerifiedApprovalEvidence
 from .policies import (
     DefaultDenyApprovalEvidenceVerifier,
@@ -15,6 +15,7 @@ from .ports import (
 )
 
 __all__ = [
+    "AdapterError",
     "ApplicationError",
     "AuditServiceError",
     "AuthorizationResult",
