@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import ast
 import hashlib
 import json
 import sqlite3
@@ -14,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
+from dorker_agent.audit_service.application import RemoteAuditApplicationService
 from dorker_agent.artifacts import VerifiedGitHubActor
 from dorker_agent.github_oidc import GitHubActionsOIDCVerifier, GitHubOIDCPolicy
 from dorker_agent.remote_audit import RemoteAuditHttpClient
@@ -790,8 +792,21 @@ class RemoteAuditServiceTests(unittest.TestCase):
         self.assertEqual(captured["status"], "413 Payload Too Large")
         self.assertEqual(json.loads(payload)["error"]["code"], "invalid_request")
 
+    def test_application_service_does_not_import_transport_or_oidc_adapters(self):
+        path = Path(__file__).parents[1] / "dorker_agent/audit_service/application.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        imported_modules = [
+            node.module for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom)
+        ]
+        self.assertFalse(any(
+            module and (".adapters" in module or module.endswith("github_oidc"))
+            for module in imported_modules
+        ))
+
     def test_wsgi_adapter(self):
         import io
+        self.assertIsInstance(self.service, RemoteAuditApplicationService)
         self.assertIsInstance(self.service._wsgi_adapter, RemoteAuditWSGIAdapter)
         body = json.dumps({
             "idempotency_key": "wsgi-plan",
