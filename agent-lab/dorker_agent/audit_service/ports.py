@@ -33,6 +33,8 @@ class AuthorizationPolicy(Protocol):
 
 
 class AuditRepository(Protocol):
+    mode: str
+
     def append(
         self, *, repository_id: int, idempotency_key: str, request_hash: str,
         event_type: str, actor: VerifiedGitHubActor, details: dict[str, object],
