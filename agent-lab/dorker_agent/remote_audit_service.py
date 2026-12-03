@@ -18,93 +18,27 @@ import time
 import uuid
 from math import ceil
 from pathlib import Path
-from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Callable, Protocol
+from typing import Callable
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .artifacts import GitHubActorClaim, VerifiedGitHubActor
 from .github_oidc import OIDCVerificationError
+from .audit_service.errors import AuditServiceError
+from .audit_service.models import AuthorizationResult, VerifiedApprovalEvidence
+from .audit_service.ports import (
+    ApprovalEvidenceVerifier,
+    AuditRepository,
+    AuthorizationPolicy,
+    IdentityVerifier,
+    RateLimiterPort,
+)
 
 _MAX_BODY_BYTES = 64 * 1024
 _MAX_EVENTS = 10_000
 _KEY = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 _ZERO_HASH = "0" * 64
-
-
-class AuditServiceError(RuntimeError):
-    def __init__(self, status: int, code: str, message: str, *, retryable: bool = False):
-        super().__init__(message)
-        self.status = status
-        self.code = code
-        self.retryable = retryable
-
-
-class IdentityVerifier(Protocol):
-    def verify(self, claim: GitHubActorClaim) -> VerifiedGitHubActor: ...
-
-
-@dataclass(frozen=True)
-class AuthorizationResult:
-    allowed: bool
-    decision_id: str
-    policy_version: str
-
-
-@dataclass(frozen=True)
-class VerifiedApprovalEvidence:
-    issuer: str
-    evidence_id: str
-    repository_id: int
-    plan_token: str
-    decision: str
-    reviewer_actor_id: int
-    evidence_digest: str
-
-
-class ApprovalEvidenceVerifier(Protocol):
-    def verify(self, *, envelope: dict[str, object], repository_id: int, plan_token: str, decision: str, actor: VerifiedGitHubActor) -> VerifiedApprovalEvidence: ...
-
-
-class DefaultDenyApprovalEvidenceVerifier:
-    def verify(self, **kwargs) -> VerifiedApprovalEvidence:
-        raise AuditServiceError(403, "approval_evidence_required", "independent approval evidence is not configured")
-
-
-class AuthorizationPolicy(Protocol):
-    def authorize(
-        self, *, actor: VerifiedGitHubActor, operation: str,
-        repository_id: int, plan_token: str | None,
-    ) -> AuthorizationResult: ...
-
-
-class DefaultDenyAuthorizationPolicy:
-    """Safe default until an explicitly reviewed policy is configured."""
-
-    def authorize(
-        self, *, actor: VerifiedGitHubActor, operation: str,
-        repository_id: int, plan_token: str | None,
-    ) -> AuthorizationResult:
-        return AuthorizationResult(
-            allowed=False,
-            decision_id="policy-unconfigured",
-            policy_version="default-deny-v1",
-        )
-
-
-class AuditRepository(Protocol):
-    def append(
-        self, *, repository_id: int, idempotency_key: str, request_hash: str,
-        event_type: str, actor: VerifiedGitHubActor, details: dict[str, object],
-        approval_token: str | None,
-        approval_evidence: VerifiedApprovalEvidence | None = None,
-        authorization: AuthorizationResult | None = None,
-    ) -> tuple[dict[str, object], bool]: ...
-
-    def lookup(self, repository_id: int, idempotency_key: str) -> dict[str, object] | None: ...
-    def list_events(self, repository_id: int, offset: int, limit: int) -> list[dict[str, object]]: ...
-    def verify(self, repository_id: int) -> bool: ...
 
 
 def _strict_object(raw: bytes) -> dict[str, object]:
@@ -869,7 +803,7 @@ class RemoteAuditService:
         repository: AuditRepository,
         authorization_policy: AuthorizationPolicy | None = None,
         approval_evidence_verifier: ApprovalEvidenceVerifier | None = None,
-        request_rate_limiter: RequestRateLimiter | None = None,
+        request_rate_limiter: RateLimiterPort | None = None,
         request_timeout_seconds: float = 8.0,
     ) -> None:
         if isinstance(repository_id, bool) or not isinstance(repository_id, int) or repository_id < 1:
