@@ -1,4 +1,4 @@
-"""Compatibility facade and composition root for remote audit service."""
+""""Compatibility facade and composition root for remote audit service."""
 from __future__ import annotations
 
 from .github_oidc import OIDCVerificationError
@@ -77,7 +77,11 @@ class RemoteAuditService(RemoteAuditApplicationService):
         self._wsgi_adapter = RemoteAuditWSGIAdapter(
             handle=self.handle,
             error_response=self._error,
-            request_rate_limiter=request_rate_limiter or RequestRateLimiter(),
+            request_rate_limiter=(
+                request_rate_limiter
+                if request_rate_limiter is not None
+                else RequestRateLimiter()
+            ),
             request_timeout_seconds=float(request_timeout_seconds),
         )
 
@@ -98,3 +102,4 @@ class RemoteAuditService(RemoteAuditApplicationService):
 
     def __call__(self, environ, start_response):
         return self._wsgi_adapter(environ, start_response)
+"
