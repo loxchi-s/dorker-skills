@@ -14,6 +14,13 @@ from dorker_agent.remote_audit_service import (
     VerifiedApprovalEvidence,
 )
 
+__all__ = [
+    "AuditServiceError",
+    "PostgresAuditRepository",
+    "PostgresAuditRepositoryTestCase",
+    "VerifiedGitHubActor",
+]
+
 _DSN = os.environ.get("DORKER_TEST_POSTGRES_DSN")
 
 
