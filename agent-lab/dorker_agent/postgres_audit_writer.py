@@ -12,6 +12,8 @@ from .remote_audit_service import (
     AuditServiceError,
     AuthorizationResult,
     VerifiedApprovalEvidence,
+    _ZERO_HASH,
+    _event_hash,
 )
 from .postgres_audit_database import PostgresAuditDatabase
 from .postgres_audit_integrity import PostgresAuditIntegrity
