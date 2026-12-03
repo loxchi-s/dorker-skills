@@ -102,4 +102,3 @@ class RemoteAuditService(RemoteAuditApplicationService):
 
     def __call__(self, environ, start_response):
         return self._wsgi_adapter(environ, start_response)
-"
