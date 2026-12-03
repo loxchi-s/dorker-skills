@@ -771,6 +771,25 @@ class RemoteAuditServiceTests(unittest.TestCase):
         self.assertEqual(captured["status"], "504 Gateway Timeout")
         self.assertEqual(json.loads(payload)["error"]["code"], "request_deadline_exceeded")
 
+    def test_wsgi_adapter_rejects_oversized_content_length(self):
+        import io
+        environ = {
+            "REQUEST_METHOD": "POST",
+            "PATH_INFO": "/v1/audit/plans",
+            "QUERY_STRING": "",
+            "CONTENT_LENGTH": str(64 * 1024 + 1),
+            "HTTP_AUTHORIZATION": f"Bearer {self.creator}",
+            "wsgi.input": io.BytesIO(b""),
+        }
+        captured = {}
+
+        def start_response(status, headers):
+            captured["status"] = status
+
+        payload = b"".join(self.service(environ, start_response))
+        self.assertEqual(captured["status"], "413 Payload Too Large")
+        self.assertEqual(json.loads(payload)["error"]["code"], "invalid_request")
+
     def test_wsgi_adapter(self):
         import io
         self.assertIsInstance(self.service._wsgi_adapter, RemoteAuditWSGIAdapter)
