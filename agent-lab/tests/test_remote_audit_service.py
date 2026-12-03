@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from dorker_agent.artifacts import VerifiedGitHubActor
 from dorker_agent.github_oidc import GitHubActionsOIDCVerifier, GitHubOIDCPolicy
 from dorker_agent.remote_audit import RemoteAuditHttpClient
+from dorker_agent.audit_service.adapters.wsgi import RemoteAuditWSGIAdapter
 from dorker_agent.remote_audit_service import (
     AuthorizationResult,
     VerifiedApprovalEvidence,
@@ -772,6 +773,7 @@ class RemoteAuditServiceTests(unittest.TestCase):
 
     def test_wsgi_adapter(self):
         import io
+        self.assertIsInstance(self.service._wsgi_adapter, RemoteAuditWSGIAdapter)
         body = json.dumps({
             "idempotency_key": "wsgi-plan",
             "plan": self.make_plan(),
