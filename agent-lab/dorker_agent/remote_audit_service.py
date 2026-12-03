@@ -33,6 +33,10 @@ from .audit_service.ports import (
     IdentityVerifier,
     RateLimiterPort,
 )
+from .audit_service.policies import (
+    DefaultDenyApprovalEvidenceVerifier,
+    DefaultDenyAuthorizationPolicy,
+)
 
 _MAX_BODY_BYTES = 64 * 1024
 _MAX_EVENTS = 10_000
