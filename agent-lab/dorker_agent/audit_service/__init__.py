@@ -2,6 +2,10 @@
 
 from .errors import AuditServiceError
 from .models import AuthorizationResult, VerifiedApprovalEvidence
+from .policies import (
+    DefaultDenyApprovalEvidenceVerifier,
+    DefaultDenyAuthorizationPolicy,
+)
 from .ports import (
     ApprovalEvidenceVerifier,
     AuditRepository,
@@ -19,4 +23,6 @@ __all__ = [
     "AuthorizationPolicy",
     "IdentityVerifier",
     "RateLimiterPort",
+    "DefaultDenyApprovalEvidenceVerifier",
+    "DefaultDenyAuthorizationPolicy",
 ]
