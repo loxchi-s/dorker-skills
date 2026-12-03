@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import ast
 import base64
 import json
 import unittest
+from pathlib import Path
 
 from dorker_agent.artifacts import VerifiedGitHubActor
 from dorker_agent.audit_service.adapters.http import RemoteAuditHTTPAdapter
-from dorker_agent.audit_service.errors import ApplicationError
+from dorker_agent.audit_service.contracts import LookupIdempotencyQuery
+from dorker_agent.audit_service.errors import ApplicationError, AuditServiceError
+from dorker_agent.audit_service.models import AuthorizationResult
 from dorker_agent.audit_service.repositories.memory import InMemoryAuditRepository
 
 
@@ -17,9 +21,15 @@ class _IdentityVerifier:
 
 class _AllowPolicy:
     def authorize(self, **kwargs):
-        from dorker_agent.audit_service.models import AuthorizationResult
         return AuthorizationResult(
             allowed=True, decision_id="decision-1", policy_version="test-v1",
+        )
+
+
+class _FailingLookupRepository(InMemoryAuditRepository):
+    def lookup(self, repository_id, idempotency_key):
+        raise AuditServiceError(
+            503, "repository_unavailable", "storage is unavailable", retryable=True,
         )
 
 
@@ -47,6 +57,7 @@ class ApplicationErrorBoundaryTests(unittest.TestCase):
         from dorker_agent.audit_service.application import (
             RemoteAuditApplicationService,
         )
+        from dorker_agent.audit_service.contracts import CreatePlanCommand
 
         application = RemoteAuditApplicationService(
             repository_id=1450173940,
@@ -56,18 +67,50 @@ class ApplicationErrorBoundaryTests(unittest.TestCase):
         )
         actor = VerifiedGitHubActor(101, "reviewer")
         with self.assertRaises(ApplicationError) as raised:
-            application.create_plan(
-                __import__(
-                    "dorker_agent.audit_service.contracts",
-                    fromlist=["CreatePlanCommand"],
-                ).CreatePlanCommand(
-                    actor=actor,
-                    idempotency_key="invalid-plan",
-                    plan={},
-                ),
-            )
+            application.create_plan(CreatePlanCommand(
+                actor=actor,
+                idempotency_key="invalid-plan",
+                plan={},
+            ))
         self.assertEqual(raised.exception.code, "invalid_request")
         self.assertFalse(hasattr(raised.exception, "status"))
+
+    def test_repository_http_error_is_translated_at_application_boundary(self):
+        from dorker_agent.audit_service.application import (
+            RemoteAuditApplicationService,
+        )
+
+        application = RemoteAuditApplicationService(
+            repository_id=1450173940,
+            identity_verifier=_IdentityVerifier(),
+            repository=_FailingLookupRepository(),
+            authorization_policy=_AllowPolicy(),
+        )
+        with self.assertRaises(ApplicationError) as raised:
+            application.lookup_idempotency(LookupIdempotencyQuery(
+                actor=VerifiedGitHubActor(101, "reviewer"),
+                idempotency_key="lookup-1",
+            ))
+        self.assertEqual(raised.exception.code, "repository_unavailable")
+        self.assertTrue(raised.exception.retryable)
+        self.assertFalse(hasattr(raised.exception, "status"))
+
+    def test_application_source_never_reads_or_constructs_http_status_errors(self):
+        path = (
+            Path(__file__).parents[1]
+            / "dorker_agent/audit_service/application.py"
+        )
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        self.assertFalse(any(
+            isinstance(node, ast.Attribute) and node.attr == "status"
+            for node in ast.walk(tree)
+        ))
+        self.assertFalse(any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "AuditServiceError"
+            for node in ast.walk(tree)
+        ))
 
     def test_http_adapter_maps_application_error_code_to_status(self):
         token_payload = base64.urlsafe_b64encode(
