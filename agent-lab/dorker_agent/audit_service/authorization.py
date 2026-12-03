@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..artifacts import VerifiedGitHubActor
-from .errors import ApplicationError
+from .errors import AdapterError, ApplicationError, application_error_from_adapter
 from .models import AuthorizationResult
 from .ports import AuthorizationPolicy
 
@@ -18,6 +18,10 @@ def authorize(
             actor=actor, operation=operation,
             repository_id=repository_id, plan_token=plan_token,
         )
+    except ApplicationError:
+        raise
+    except AdapterError as exc:
+        raise application_error_from_adapter(exc) from exc
     except Exception as exc:
         raise ApplicationError(
             "authorization_unavailable",
