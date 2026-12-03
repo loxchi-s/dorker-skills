@@ -6,7 +6,6 @@ import sqlite3
 from pathlib import Path
 
 from ..constants import MAX_EVENTS
-from ..errors import AuditServiceError
 from ..models import AuthorizationResult, VerifiedApprovalEvidence
 from ...artifacts import VerifiedGitHubActor
 from .sqlite_database import SQLiteAuditDatabase

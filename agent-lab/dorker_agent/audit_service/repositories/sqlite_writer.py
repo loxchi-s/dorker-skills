@@ -6,6 +6,7 @@ import json
 import sqlite3
 
 from ...artifacts import VerifiedGitHubActor
+from ..constants import ZERO_HASH
 from ..errors import AuditServiceError
 from ..events import build_audit_event
 from ..models import AuthorizationResult, VerifiedApprovalEvidence
@@ -89,7 +90,7 @@ class SQLiteAuditWriter:
                 (repository_id,),
             ).fetchone()
             sequence = int(last["sequence"]) + 1 if last else 1
-            previous_hash = str(last["event_hash"]) if last else "0" * 64
+            previous_hash = str(last["event_hash"]) if last else ZERO_HASH
             event = build_audit_event(
                 sequence=sequence, previous_hash=previous_hash,
                 event_type=event_type, actor=actor, details=details,
