@@ -84,5 +84,3 @@ class RemoteAuditHTTPAdapter:
     ) -> tuple[int, dict[str, str], bytes]:
         return error_response(status, code, message, request_id, retryable)
 
-
-_MAX_BODY_BYTES = MAX_BODY_BYTES
