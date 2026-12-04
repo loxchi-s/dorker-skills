@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
+from dorker_agent import artifacts, audit_contracts
 from dorker_agent.artifacts import (
     ArtifactRetentionPolicy,
     AuditStore,
@@ -156,3 +157,8 @@ class SQLiteAuditStoreContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class AuditIdentityContractOwnershipTests(unittest.TestCase):
+    def test_artifact_identity_types_are_aliases_of_core_contracts(self) -> None:
+        self.assertIs(artifacts.GitHubActorClaim, audit_contracts.GitHubActorClaim)
+        self.assertIs(artifacts.VerifiedGitHubActor, audit_contracts.VerifiedGitHubActor)
