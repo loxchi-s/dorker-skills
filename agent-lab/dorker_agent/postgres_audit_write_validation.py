@@ -13,7 +13,8 @@ def validate_repository_capacity(
     cursor.execute("SELECT pg_database_size(current_database()) AS database_bytes")
     database_bytes = int(cursor.fetchone()["database_bytes"])
     if database_bytes >= max_database_bytes:
-        raise AdapterError("database_budget_reached",
+        raise AdapterError(
+            "database_budget_reached",
             "database reached the configured 90% Free-plan operating ceiling",
             retryable=False,
         )
