@@ -93,6 +93,10 @@ jobs:
           PGPASSWORD=postgres psql "postgresql://postgres@localhost:5432/dorker_test" -v ON_ERROR_STOP=1 -c "ALTER ROLE remote_audit_login PASSWORD 'ci-only-password';"
       - name: Run agent lab tests
         run: python -m unittest discover -s agent-lab/tests -v
+      - name: Run audit store contract tests by direct invocation
+        env:
+          PYTHONPATH: agent-lab
+        run: python agent-lab/tests/test_audit_store_contract.py -v
       - name: Compile agent lab
         run: python -m compileall -q agent-lab
       - name: Prepare local image for Docker integration tests

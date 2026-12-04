@@ -17,6 +17,7 @@ from typing import Protocol, runtime_checkable
 from pathlib import Path
 
 from .container_sandbox import ArtifactManifest
+from .audit_contracts import GitHubActorClaim, VerifiedGitHubActor
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
@@ -31,19 +32,6 @@ class ArtifactNotFoundError(ArtifactStoreError):
 
 class ArtifactIntegrityError(ArtifactStoreError):
     """Stored bytes do not match their content address."""
-
-
-@dataclass(frozen=True, slots=True)
-class GitHubActorClaim:
-    github_id: int
-    login: str
-    oidc_token: str
-
-
-@dataclass(frozen=True, slots=True)
-class VerifiedGitHubActor:
-    github_id: int
-    login: str
 
 
 class GitHubIdentityVerifier(Protocol):
