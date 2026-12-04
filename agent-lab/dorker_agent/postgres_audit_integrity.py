@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from .remote_audit_service import AuditServiceError, _ZERO_HASH, _event_hash
+from .audit_service.constants import ZERO_HASH as _ZERO_HASH
+from .audit_service.errors import AdapterError
+from .audit_service.events import event_hash as _event_hash
 from .postgres_audit_database import PostgresAuditDatabase
 
 
@@ -156,5 +158,5 @@ class PostgresAuditIntegrity:
             )
             integrity = cursor.fetchone()
             return not any(integrity.values())
-        except (ValueError, TypeError, KeyError, OverflowError, RecursionError, AuditServiceError):
+        except (ValueError, TypeError, KeyError, OverflowError, RecursionError, AdapterError):
             return False
