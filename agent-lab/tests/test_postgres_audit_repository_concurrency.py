@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from postgres_audit_test_support import (
-    AuditServiceError,
+    AdapterError,
     PostgresAuditRepositoryTestCase,
     VerifiedGitHubActor,
 )
@@ -77,14 +77,14 @@ class TestPostgresAuditRepositoryConcurrency(PostgresAuditRepositoryTestCase):
                     details={"plan": {"approval_token": token, "variant": index}},
                     approval_token=token,
                 )
-            except AuditServiceError as exc:
+            except AdapterError as exc:
                 return exc
 
         with ThreadPoolExecutor(max_workers=8) as pool:
             results = list(pool.map(write, range(8)))
 
         committed = [item for item in results if isinstance(item, tuple)]
-        conflicts = [item for item in results if isinstance(item, AuditServiceError)]
+        conflicts = [item for item in results if isinstance(item, AdapterError)]
         self.assertEqual(len(committed), 1)
         self.assertEqual(len(conflicts), 7)
         self.assertTrue(all(item.code == "idempotency_conflict" for item in conflicts))
@@ -106,13 +106,13 @@ class TestPostgresAuditRepositoryConcurrency(PostgresAuditRepositoryTestCase):
                     actor=actors[index], evidence_id=f"evidence-terminal-{index}",
                     decision="approve" if index == 0 else "reject",
                 )
-            except AuditServiceError as exc:
+            except AdapterError as exc:
                 return exc
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             outcomes = list(pool.map(decide, range(2)))
         committed = [item for item in outcomes if isinstance(item, tuple)]
-        conflicts = [item for item in outcomes if isinstance(item, AuditServiceError)]
+        conflicts = [item for item in outcomes if isinstance(item, AdapterError)]
         self.assertEqual(len(committed), 1)
         self.assertEqual(len(conflicts), 1)
         self.assertEqual(conflicts[0].code, "decision_conflict")
@@ -135,13 +135,13 @@ class TestPostgresAuditRepositoryConcurrency(PostgresAuditRepositoryTestCase):
                     repository_id=repository_id, token=tokens[index], key=f"evidence-race-{index}",
                     actor=actors[index], evidence_id="same-evidence-id",
                 )
-            except AuditServiceError as exc:
+            except AdapterError as exc:
                 return exc
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             outcomes = list(pool.map(decide, range(2)))
         committed = [item for item in outcomes if isinstance(item, tuple)]
-        rejected = [item for item in outcomes if isinstance(item, AuditServiceError)]
+        rejected = [item for item in outcomes if isinstance(item, AdapterError)]
         self.assertEqual(len(committed), 1)
         self.assertEqual(len(rejected), 1)
         self.assertEqual(rejected[0].code, "approval_evidence_replayed")
