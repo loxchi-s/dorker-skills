@@ -4,7 +4,7 @@ import hashlib
 import os
 
 from postgres_audit_test_support import (
-    AuditServiceError,
+    AdapterError,
     PostgresAuditRepository,
     PostgresAuditRepositoryTestCase,
 )
@@ -109,7 +109,7 @@ class TestPostgresAuditRepository(PostgresAuditRepositoryTestCase):
         self.assertTrue(was_replayed)
         self.assertEqual(replay["sequence"], 1)
 
-        with self.assertRaises(AuditServiceError) as blocked:
+        with self.assertRaises(AdapterError) as blocked:
             limited.append(
                 repository_id=repository_id, idempotency_key="budget-blocked",
                 request_hash=hashlib.sha256(b"budget-blocked").hexdigest(),
@@ -130,7 +130,7 @@ class TestPostgresAuditRepository(PostgresAuditRepositoryTestCase):
         self.assertEqual(self.repository.list_events(self.repository_id, 0, 10), [first])
         self.assertTrue(self.repository.verify(self.repository_id))
 
-        with self.assertRaises(AuditServiceError) as conflict:
+        with self.assertRaises(AdapterError) as conflict:
             self.repository.append(
                 repository_id=self.repository_id,
                 idempotency_key="one-key",
