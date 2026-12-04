@@ -28,6 +28,7 @@ from .audit_contracts import (
     AuthorizationResult,
     VerifiedApprovalEvidence,
     _ZERO_HASH,
+    _canonical_hash,
     _event_hash,
 )
 from .github_oidc import OIDCVerificationError
