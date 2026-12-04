@@ -7,9 +7,9 @@ import os
 import unittest
 
 from dorker_agent.artifacts import VerifiedGitHubActor
-from dorker_agent.postgres_audit_repository import PostgresAuditRepository
 from dorker_agent.audit_service.errors import AdapterError
 from dorker_agent.audit_service.models import AuthorizationResult, VerifiedApprovalEvidence
+from dorker_agent.postgres_audit_repository import PostgresAuditRepository
 
 __all__ = [
     "AdapterError",
