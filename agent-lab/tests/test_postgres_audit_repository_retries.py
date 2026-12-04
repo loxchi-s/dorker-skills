@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 
 from postgres_audit_test_support import (
-    AuditServiceError,
+    AdapterError,
     PostgresAuditRepository,
     PostgresAuditRepositoryTestCase,
 )
@@ -47,7 +47,7 @@ class TestPostgresAuditRepositoryRetries(PostgresAuditRepositoryTestCase):
             "approval_token": token,
         }
 
-        with self.assertRaises(AuditServiceError) as failure:
+        with self.assertRaises(AdapterError) as failure:
             repository.append(**kwargs)
         self.assertEqual(failure.exception.code, "repository_unavailable")
         self.assertTrue(failure.exception.retryable)
