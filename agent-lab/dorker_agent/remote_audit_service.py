@@ -18,7 +18,6 @@ import time
 import uuid
 from math import ceil
 from pathlib import Path
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable, Protocol
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -46,20 +45,13 @@ class IdentityVerifier(Protocol):
     def verify(self, claim: GitHubActorClaim) -> VerifiedGitHubActor: ...
 
 
-@dataclass(frozen=True)
-class AuthorizationResult:
-    allowed: bool
-    decision_id: str
-    policy_version: str
 
 
-@dataclass(frozen=True)
-class VerifiedApprovalEvidence:
-    issuer: str
-    evidence_id: str
-    repository_id: int
-    plan_token: str
-r:
+class ApprovalEvidenceVerifier(Protocol):
+    def verify(self, *, envelope: dict[str, object], repository_id: int, plan_token: str, decision: str, actor: VerifiedGitHubActor) -> VerifiedApprovalEvidence: ...
+
+
+class DefaultDenyApprovalEvidenceVerifier:
     def verify(self, **kwargs) -> VerifiedApprovalEvidence:
         raise AuditServiceError(403, "approval_evidence_required", "independent approval evidence is not configured")
 
@@ -120,23 +112,21 @@ def _strict_object(raw: bytes) -> dict[str, object]:
     return value
 
 
-def _canonical_hash(value: dict[str, object]) -> str:
+
+
+def _claim_from_bearer(token: str) -> GitHubActorClaim:
+    if not token or len(token) > 16_384:
+        raise AuditServiceError(401, "unauthenticated", "bearer token is missing or oversized")
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise AuditServiceError(401, "unauthenticated", "bearer token is malformed")
     try:
-        encoded = json.dumps(
-            value, sort_keys=True, separators=(",", ":"),
-            ensure_ascii=True, allow_nan=False,
-        ).encode("utf-8")
-    except (TypeError, ValueError) as exc:
-        raise AuditServiceError(400, "invalid_request", "request is not canonical JSON") from exc
-    return hashlib.sha256(encoded).hexdigest()
-
-
-def _event_hash(event: dict[str, object]) -> str:
-    payload = {key: value for key, value in event.items() if key != "event_hash"}
-    return _canonical_hash(payload)
-
-
-def _claimauthenticated", "bearer token claims are malformed") from exc
+        raw = base64.b64decode(
+            parts[1] + "=" * (-len(parts[1]) % 4), altchars=b"-_", validate=True,
+        )
+        payload = _strict_object(raw)
+    except (ValueError, AuditServiceError) as exc:
+        raise AuditServiceError(401, "unauthenticated", "bearer token claims are malformed") from exc
     actor_id = payload.get("actor_id")
     actor_login = payload.get("actor")
     if isinstance(actor_id, bool) or not (
