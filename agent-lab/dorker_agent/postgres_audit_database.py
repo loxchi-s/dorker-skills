@@ -50,11 +50,11 @@ class PostgresAuditDatabase:
         sqlstate = getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)
         if isinstance(sqlstate, str) and sqlstate.startswith("23"):
             return AdapterError(
-                 "transaction_conflict",
+                "transaction_conflict",
                 "audit uniqueness or referential constraint rejected the write",
             )
         return AdapterError(
-             "repository_unavailable",
+            "repository_unavailable",
             "audit repository transaction failed" if write else "audit repository read failed",
             retryable=True,
         )
