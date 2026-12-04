@@ -22,9 +22,10 @@ from datetime import datetime, timezone
 from typing import Callable, Protocol
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from .artifacts import GitHubActorClaim, VerifiedGitHubActor
 from .audit_contracts import (
     AuditServiceError,
+    GitHubActorClaim,
+    VerifiedGitHubActor,
     AuthorizationResult,
     VerifiedApprovalEvidence,
     _ZERO_HASH,

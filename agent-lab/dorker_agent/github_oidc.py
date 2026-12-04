@@ -15,7 +15,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-from .artifacts import GitHubActorClaim, VerifiedGitHubActor
+from .audit_contracts import GitHubActorClaim, VerifiedGitHubActor
 
 
 ISSUER = "https://token.actions.githubusercontent.com"

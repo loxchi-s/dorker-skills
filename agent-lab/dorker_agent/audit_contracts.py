@@ -14,6 +14,19 @@ class AuditServiceError(RuntimeError):
         self.retryable = retryable
 
 
+@dataclass(frozen=True, slots=True)
+class GitHubActorClaim:
+    github_id: int
+    login: str
+    oidc_token: str
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedGitHubActor:
+    github_id: int
+    login: str
+
+
 @dataclass(frozen=True)
 class AuthorizationResult:
     allowed: bool
