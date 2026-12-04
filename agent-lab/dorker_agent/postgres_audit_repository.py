@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Callable
 
 from .artifacts import VerifiedGitHubActor
-from .remote_audit_service import (
+from .audit_contracts import (
     AuditServiceError,
     AuthorizationResult,
     VerifiedApprovalEvidence,

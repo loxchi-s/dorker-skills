@@ -24,21 +24,22 @@ from typing import Callable, Protocol
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .artifacts import GitHubActorClaim, VerifiedGitHubActor
+from .audit_contracts import (
+    AuditServiceError,
+    AuthorizationResult,
+    VerifiedApprovalEvidence,
+    _ZERO_HASH,
+    _event_hash,
+)
 from .github_oidc import OIDCVerificationError
 
 _MAX_BODY_BYTES = 64 * 1024
 _MAX_EVENTS = 10_000
 _KEY = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
-_ZERO_HASH = "0" * 64
 
 
-class AuditServiceError(RuntimeError):
-    def __init__(self, status: int, code: str, message: str, *, retryable: bool = False):
-        super().__init__(message)
-        self.status = status
-        self.code = code
-        self.retryable = retryable
+
 
 
 class IdentityVerifier(Protocol):
@@ -58,16 +59,7 @@ class VerifiedApprovalEvidence:
     evidence_id: str
     repository_id: int
     plan_token: str
-    decision: str
-    reviewer_actor_id: int
-    evidence_digest: str
-
-
-class ApprovalEvidenceVerifier(Protocol):
-    def verify(self, *, envelope: dict[str, object], repository_id: int, plan_token: str, decision: str, actor: VerifiedGitHubActor) -> VerifiedApprovalEvidence: ...
-
-
-class DefaultDenyApprovalEvidenceVerifier:
+r:
     def verify(self, **kwargs) -> VerifiedApprovalEvidence:
         raise AuditServiceError(403, "approval_evidence_required", "independent approval evidence is not configured")
 
@@ -144,19 +136,7 @@ def _event_hash(event: dict[str, object]) -> str:
     return _canonical_hash(payload)
 
 
-def _claim_from_bearer(token: str) -> GitHubActorClaim:
-    if not token or len(token) > 16_384:
-        raise AuditServiceError(401, "unauthenticated", "bearer token is missing or oversized")
-    parts = token.split(".")
-    if len(parts) != 3:
-        raise AuditServiceError(401, "unauthenticated", "bearer token is malformed")
-    try:
-        raw = base64.b64decode(
-            parts[1] + "=" * (-len(parts[1]) % 4), altchars=b"-_", validate=True,
-        )
-        payload = _strict_object(raw)
-    except (ValueError, AuditServiceError) as exc:
-        raise AuditServiceError(401, "unauthenticated", "bearer token claims are malformed") from exc
+def _claimauthenticated", "bearer token claims are malformed") from exc
     actor_id = payload.get("actor_id")
     actor_login = payload.get("actor")
     if isinstance(actor_id, bool) or not (
