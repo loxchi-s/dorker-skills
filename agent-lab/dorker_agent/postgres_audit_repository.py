@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Callable
 
 from .artifacts import VerifiedGitHubActor
-from .remote_audit_service import AuthorizationResult, VerifiedApprovalEvidence
+from .audit_service.models import AuthorizationResult, VerifiedApprovalEvidence
 from .postgres_audit_database import PostgresAuditDatabase
 from .postgres_audit_integrity import PostgresAuditIntegrity
 from .postgres_audit_reader import PostgresAuditReader
