@@ -8,14 +8,11 @@ import unittest
 
 from dorker_agent.artifacts import VerifiedGitHubActor
 from dorker_agent.postgres_audit_repository import PostgresAuditRepository
-from dorker_agent.remote_audit_service import (
-    AuditServiceError,
-    AuthorizationResult,
-    VerifiedApprovalEvidence,
-)
+from dorker_agent.audit_service.errors import AdapterError
+from dorker_agent.audit_service.models import AuthorizationResult, VerifiedApprovalEvidence
 
 __all__ = [
-    "AuditServiceError",
+    "AdapterError",
     "PostgresAuditRepository",
     "PostgresAuditRepositoryTestCase",
     "VerifiedGitHubActor",
