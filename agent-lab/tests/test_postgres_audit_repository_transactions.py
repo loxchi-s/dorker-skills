@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import os
 from postgres_audit_test_support import (
-    AuditServiceError,
+    AdapterError,
     PostgresAuditRepositoryTestCase,
     VerifiedGitHubActor,
 )
@@ -39,7 +39,7 @@ class TestPostgresAuditRepositoryTransactions(PostgresAuditRepositoryTestCase):
 
             key = "rollback-late-write"
             token = hashlib.sha256(key.encode()).hexdigest()
-            with self.assertRaises(AuditServiceError) as failure:
+            with self.assertRaises(AdapterError) as failure:
                 self.repository.append(
                     repository_id=repository_id,
                     idempotency_key=key,
@@ -99,7 +99,7 @@ class TestPostgresAuditRepositoryTransactions(PostgresAuditRepositoryTestCase):
                 """)
             admin.commit()
             reviewer = VerifiedGitHubActor(910006, "reviewer-rollback")
-            with self.assertRaises(AuditServiceError) as failure:
+            with self.assertRaises(AdapterError) as failure:
                 self.append_decision(
                     repository_id=repository_id, token=token, key="decision-rollback",
                     actor=reviewer, evidence_id="rollback-evidence",
