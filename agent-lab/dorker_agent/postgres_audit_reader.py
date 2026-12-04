@@ -20,7 +20,7 @@ class PostgresAuditReader:
                 cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
                 self._database.configure(cursor)
                 if not self._integrity.verify_cursor(cursor, repository_id):
-                    raise AdapterError(422, "integrity_violation", "audit chain verification failed")
+                    raise AdapterError("integrity_violation", "audit chain verification failed")
                 cursor.execute(query, params)
                 rows = cursor.fetchall()
                 return [self._database.decode_event_document(row["event_document"]) for row in rows]
