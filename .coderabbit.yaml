@@ -1,0 +1,5 @@
+version: 3
+reviews:
+  auto_review:
+    enabled: true
+    drafts: true
