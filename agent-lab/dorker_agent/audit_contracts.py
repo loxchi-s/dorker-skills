@@ -5,7 +5,6 @@ import hashlib
 import json
 from dataclasses import dataclass
 
-from .artifacts import VerifiedGitHubActor
 
 class AuditServiceError(RuntimeError):
     def __init__(self, status: int, code: str, message: str, *, retryable: bool = False):
