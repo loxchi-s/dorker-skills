@@ -8,11 +8,10 @@ import uuid
 from datetime import datetime, timezone
 
 from .artifacts import VerifiedGitHubActor
-from .remote_audit_service import (
-    AuditServiceError,
-    AuthorizationResult,
-    VerifiedApprovalEvidence, _ZERO_HASH, _event_hash,
-)
+from .audit_service.constants import ZERO_HASH as _ZERO_HASH
+from .audit_service.errors import AdapterError
+from .audit_service.events import event_hash as _event_hash
+from .audit_service.models import AuthorizationResult, VerifiedApprovalEvidence
 from .postgres_audit_database import PostgresAuditDatabase
 from .postgres_audit_integrity import PostgresAuditIntegrity
 from .postgres_audit_write_validation import (
@@ -50,7 +49,7 @@ class PostgresAuditWriter:
                     (str(repository_id),),
                 )
                 if not self._integrity.verify_cursor(cursor, repository_id):
-                    raise AuditServiceError(422, "integrity_violation", "audit chain verification failed")
+                    raise AdapterError("integrity_violation", "audit chain verification failed")
 
                 cursor.execute(
                     "SELECT request_hash, event_document FROM remote_audit.events "
@@ -60,7 +59,7 @@ class PostgresAuditWriter:
                 prior = cursor.fetchone()
                 if prior is not None:
                     if str(prior["request_hash"]).strip() != request_hash:
-                        raise AuditServiceError(409, "idempotency_conflict", "idempotency key was reused")
+                        raise AdapterError("idempotency_conflict", "idempotency key was reused")
                     event = self._database.decode_event_document(prior["event_document"])
                     conn.commit()
                     return event, True
@@ -151,7 +150,7 @@ class PostgresAuditWriter:
             # uncertain, callers must retry the exact idempotent request.
             conn.commit()
             return event, False
-        except AuditServiceError:
+        except AdapterError:
             if conn is not None:
                 self._database.rollback_quietly(conn)
             raise
