@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .remote_audit_service import AuditServiceError
+from .audit_service.errors import AdapterError
 from .postgres_audit_database import PostgresAuditDatabase
 from .postgres_audit_integrity import PostgresAuditIntegrity
 
@@ -20,11 +20,11 @@ class PostgresAuditReader:
                 cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
                 self._database.configure(cursor)
                 if not self._integrity.verify_cursor(cursor, repository_id):
-                    raise AuditServiceError(422, "integrity_violation", "audit chain verification failed")
+                    raise AdapterError(422, "integrity_violation", "audit chain verification failed")
                 cursor.execute(query, params)
                 rows = cursor.fetchall()
                 return [self._database.decode_event_document(row["event_document"]) for row in rows]
-        except AuditServiceError:
+        except AdapterError:
             raise
         except Exception as exc:
             raise self._database.translate_database_error(exc) from exc
