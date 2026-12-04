@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Callable
 
-from .remote_audit_service import AuditServiceError
+from .audit_service.errors import AdapterError
 
 
 class PostgresAuditDatabase:
@@ -26,7 +26,7 @@ class PostgresAuditDatabase:
         if isinstance(value, str):
             value = json.loads(value)
         if not isinstance(value, dict):
-            raise AuditServiceError(422, "integrity_violation", "stored event is malformed")
+            raise AdapterError("integrity_violation", "stored event is malformed")
         return value
 
     @staticmethod
@@ -46,15 +46,15 @@ class PostgresAuditDatabase:
             pass
 
     @staticmethod
-    def translate_database_error(exc: Exception, *, write: bool = False) -> AuditServiceError:
+    def translate_database_error(exc: Exception, *, write: bool = False) -> AdapterError:
         sqlstate = getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)
         if isinstance(sqlstate, str) and sqlstate.startswith("23"):
-            return AuditServiceError(
-                409, "transaction_conflict",
+            return AdapterError(
+                 "transaction_conflict",
                 "audit uniqueness or referential constraint rejected the write",
             )
-        return AuditServiceError(
-            503, "repository_unavailable",
+        return AdapterError(
+             "repository_unavailable",
             "audit repository transaction failed" if write else "audit repository read failed",
             retryable=True,
         )
