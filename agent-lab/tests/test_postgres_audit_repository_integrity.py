@@ -4,7 +4,7 @@ import hashlib
 import os
 
 from postgres_audit_test_support import (
-    AuditServiceError,
+    AdapterError,
     PostgresAuditRepositoryTestCase,
 )
 
@@ -42,7 +42,7 @@ class TestPostgresAuditRepositoryIntegrity(PostgresAuditRepositoryTestCase):
                 )
 
         self.assertFalse(self.repository.verify(repository_id))
-        with self.assertRaises(AuditServiceError) as failure:
+        with self.assertRaises(AdapterError) as failure:
             self.repository.lookup(repository_id, key)
         self.assertEqual(failure.exception.code, "integrity_violation")
 
@@ -78,6 +78,6 @@ class TestPostgresAuditRepositoryIntegrity(PostgresAuditRepositoryTestCase):
                 self.assertEqual(cursor.rowcount, 1)
 
         self.assertFalse(self.repository.verify(repository_id))
-        with self.assertRaises(AuditServiceError) as failure:
+        with self.assertRaises(AdapterError) as failure:
             self.repository.lookup(repository_id, key)
         self.assertEqual(failure.exception.code, "integrity_violation")
