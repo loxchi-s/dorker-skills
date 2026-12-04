@@ -155,10 +155,11 @@ class SQLiteAuditStoreContractTests(unittest.TestCase):
         self.assertEqual(self.store.list_audit_events(), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class AuditIdentityContractOwnershipTests(unittest.TestCase):
     def test_artifact_identity_types_are_aliases_of_core_contracts(self) -> None:
         self.assertIs(artifacts.GitHubActorClaim, audit_contracts.GitHubActorClaim)
         self.assertIs(artifacts.VerifiedGitHubActor, audit_contracts.VerifiedGitHubActor)
+
+
+if __name__ == "__main__":
+    unittest.main()
