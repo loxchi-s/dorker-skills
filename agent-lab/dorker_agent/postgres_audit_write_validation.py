@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 from .artifacts import VerifiedGitHubActor
-from .remote_audit_service import (
-    AuditServiceError,
-    AuthorizationResult,
-    VerifiedApprovalEvidence,
-)
+from .audit_service.errors import AdapterError
+from .audit_service.models import AuthorizationResult, VerifiedApprovalEvidence
 
 
 def validate_repository_capacity(
@@ -16,8 +13,7 @@ def validate_repository_capacity(
     cursor.execute("SELECT pg_database_size(current_database()) AS database_bytes")
     database_bytes = int(cursor.fetchone()["database_bytes"])
     if database_bytes >= max_database_bytes:
-        raise AuditServiceError(
-            503, "database_budget_reached",
+        raise AdapterError("database_budget_reached",
             "database reached the configured 90% Free-plan operating ceiling",
             retryable=False,
         )
@@ -27,7 +23,7 @@ def validate_repository_capacity(
         (repository_id,),
     )
     if int(cursor.fetchone()["event_count"]) >= max_events:
-        raise AuditServiceError(503, "unavailable", "audit repository capacity reached", retryable=True)
+        raise AdapterError("unavailable", "audit repository capacity reached", retryable=True)
 
 
 def validate_plan_transition(
@@ -42,7 +38,7 @@ def validate_plan_transition(
             (repository_id, token),
         )
         if cursor.fetchone() is not None:
-            raise AuditServiceError(409, "decision_conflict", "plan token already exists")
+            raise AdapterError("decision_conflict", "plan token already exists")
     else:
         cursor.execute(
             "SELECT creator_actor_id FROM remote_audit.plans "
@@ -51,23 +47,23 @@ def validate_plan_transition(
         )
         plan = cursor.fetchone()
         if plan is None:
-            raise AuditServiceError(404, "not_found", "GC plan was not found")
+            raise AdapterError("not_found", "GC plan was not found")
         if int(plan["creator_actor_id"]) == actor.github_id:
-            raise AuditServiceError(403, "forbidden", "creator cannot approve own plan")
+            raise AdapterError("forbidden", "creator cannot approve own plan")
         cursor.execute(
             "SELECT 1 FROM remote_audit.decisions WHERE repository_id = %s AND plan_token = %s",
             (repository_id, token),
         )
         if cursor.fetchone() is not None:
-            raise AuditServiceError(409, "decision_conflict", "plan already has a terminal decision")
+            raise AdapterError("decision_conflict", "plan already has a terminal decision")
         if approval_evidence is None or authorization is None or not authorization.allowed:
-            raise AuditServiceError(403, "approval_evidence_required", "verified approval evidence is required")
+            raise AdapterError("approval_evidence_required", "verified approval evidence is required")
         cursor.execute(
             "SELECT 1 FROM remote_audit.consumed_evidence "
             "WHERE repository_id = %s AND issuer = %s AND evidence_id = %s",
             (repository_id, approval_evidence.issuer, approval_evidence.evidence_id),
         )
         if cursor.fetchone() is not None:
-            raise AuditServiceError(409, "approval_evidence_replayed", "approval evidence was already consumed")
+            raise AdapterError("approval_evidence_replayed", "approval evidence was already consumed")
 
 
