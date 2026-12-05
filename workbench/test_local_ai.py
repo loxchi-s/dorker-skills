@@ -812,14 +812,17 @@ Add a regression test.
 
     def test_collect_context_and_validator_keep_header_like_continuation_as_added_line(self):
         diff_header = (
-            "diff --git a/workbench/local_ai.py b/workbench/local_ai.py\\n"
-            "@@ -10,0 +20,1 @@\\n"
+            "diff --git a/workbench/local_ai.py b/workbench/local_ai.py\n"
+            "@@ -10,0 +20,1 @@\n"
         )
         continuation = "diff --git this_is_a_long_changed_source_line();"
         first_segment = diff_header + "+prefix"
-        second_segment = continuation + "\\n"
+        second_segment = continuation + "\n"
 
-        with patch("local_ai._git_output", return_value=diff_header + "+" + "prefix" + continuation + "\\n"), patch(
+        with patch(
+            "local_ai._git_output",
+            return_value=diff_header + "+" + "prefix" + continuation + "\n",
+        ), patch(
             "local_ai._split_utf8_text",
             return_value=[first_segment, second_segment],
         ):
