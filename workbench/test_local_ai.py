@@ -810,6 +810,47 @@ Add a regression test.
                 )
                 self.assertEqual(expected, _changed_diff_lines(diff))
 
+    def test_collect_context_and_validator_keep_header_like_continuation_as_added_line(self):
+        diff_header = (
+            "diff --git a/workbench/local_ai.py b/workbench/local_ai.py\\n"
+            "@@ -10,0 +20,1 @@\\n"
+        )
+        continuation = "diff --git this_is_a_long_changed_source_line();"
+        first_segment = diff_header + "+prefix"
+        second_segment = continuation + "\\n"
+
+        with patch("local_ai._git_output", return_value=diff_header + "+" + "prefix" + continuation + "\\n"), patch(
+            "local_ai._split_utf8_text",
+            return_value=[first_segment, second_segment],
+        ):
+            context = collect_context("main")
+
+        self.assertEqual(2, len(context.chunks))
+        second_chunk = context.chunks[1]
+        review = """## Verdict
+REVIEW_REQUIRED
+
+## Findings
+- Severity: Medium
+- File: workbench/local_ai.py:20
+- Evidence: diff --git this_is_a_long_changed_source_line();
+- Impact: A valid finding on a continued source line is rejected.
+- Fix: Preserve continuation state before parsing diff headers.
+
+## Risks and Unknowns
+The remainder of the source line is outside this chunk.
+
+## Tests Needed
+Keep this continuation regression test.
+"""
+        self.assertTrue(
+            validate_review_output(
+                review,
+                diff_context=second_chunk.text,
+                expected_path="workbench/local_ai.py",
+            )
+        )
+
     def test_diff_position_reports_original_marker_for_split_line(self):
         for marker in ("+", "-", " "):
             with self.subTest(marker=marker):
