@@ -650,6 +650,38 @@ Run relevant unit tests.
         self.assertTrue(all(item.status == "NO_ACTIONABLE_FINDINGS" for item in results))
         self.assertGreater(ask_model_mock.call_args.kwargs["timeout_seconds"], 0)
 
+    @patch("local_ai.time.monotonic", side_effect=[0.0, 1500.0, 1501.0])
+    @patch("local_ai.ask_model")
+    def test_review_budget_allows_work_beyond_previous_25_minute_limit(self, ask_model_mock, monotonic_mock):
+        valid = """## Verdict
+NO_ACTIONABLE_FINDINGS
+
+## Findings
+No actionable findings were identified in this file.
+
+## Risks and Unknowns
+Runtime behavior was not exercised.
+
+## Tests Needed
+Run relevant unit tests.
+"""
+        ask_model_mock.return_value = ModelResponse(
+            text=valid,
+            done_reason="stop",
+            prompt_eval_count=100,
+            eval_count=50,
+        )
+        chunks = (
+            ContextChunk("one.py", "diff one", False),
+            ContextChunk("two.py", "diff two", False),
+        )
+
+        results = review_context_chunks(chunks, "test-model", "Review")
+
+        self.assertEqual(2, ask_model_mock.call_count)
+        self.assertTrue(all(item.status == "NO_ACTIONABLE_FINDINGS" for item in results))
+
+
     def test_aggregate_is_incomplete_when_any_file_is_incomplete(self):
         complete = ChunkReview(
             path="safe.py",
