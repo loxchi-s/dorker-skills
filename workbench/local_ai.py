@@ -540,29 +540,29 @@ def _changed_diff_lines(diff_context: str) -> list[tuple[str, int, str]]:
         line = line[:-1] if line.endswith("\n") else line
         if line.endswith("\r"):
             line = line[:-1]
-        if line.startswith("diff --git "):
-            in_hunk = False
-            old_line = new_line = None
-            continuation_marker = None
-            continue
-        match = hunk.match(line)
-        if match:
-            old_line, new_line = int(match.group(1)), int(match.group(2))
-            in_hunk = True
-            continuation_marker = None
-            continue
-        if line.startswith(continuation_prefix):
-            candidate_marker = line[len(continuation_prefix):]
-            continuation_marker = (
-                candidate_marker if candidate_marker in {"+", "-", " "} else None
-            )
-            continue
-        if not in_hunk or old_line is None or new_line is None or not line:
-            continue
         if continuation_marker is not None:
+            # A continuation is source text, even when it resembles a diff header.
             marker, content = continuation_marker, line.strip()
             continuation_marker = None
+        elif line.startswith("diff --git "):
+            in_hunk = False
+            old_line = new_line = None
+            continue
         else:
+            match = hunk.match(line)
+            if match:
+                old_line, new_line = int(match.group(1)), int(match.group(2))
+                in_hunk = True
+                continuation_marker = None
+                continue
+            if line.startswith(continuation_prefix):
+                candidate_marker = line[len(continuation_prefix):]
+                continuation_marker = (
+                    candidate_marker if candidate_marker in {"+", "-", " "} else None
+                )
+                continue
+            if not in_hunk or old_line is None or new_line is None or not line:
+                continue
             marker, content = line[0], line[1:].strip()
         if marker == "+":
             changed.append(("new", new_line, content))
