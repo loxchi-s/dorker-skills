@@ -120,7 +120,7 @@ settings. For private repositories, confirm GitHub's reusable-workflow access po
   is otherwise disposable; no result is written back to the caller repository.
 - **Resource bounds:** at most 16 changed files, 24 review chunks, 6,000 UTF-8 bytes per chunk, 96,000 bytes total,
   25 minutes of inference time, and 120 seconds per model request. The GitHub job timeout is
-  40 minutes. Exceeding a review bound is reported as incomplete, not silently treated as a
+  110 minutes. Exceeding a review bound is reported as incomplete, not silently treated as a
   complete review. The workflow check fails closed on an INCOMPLETE verdict after preserving
   the report artifact and cleaning up the model container.
 
